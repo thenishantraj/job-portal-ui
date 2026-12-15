@@ -14,21 +14,5 @@ A zero-build, static **Personal Job Management Portal & AI Career Dashboard** fo
 
 ---
 
-## Deploy to GitHub & Netlify (Free)
 
-### 1. Push `Job_Portal_UI` to GitHub
-```powershell
-cd "c:\Users\nisha\Downloads\ALL project and my cv\Job_Portal_UI"
-git init
-git add .
-git commit -m "Initial commit: Personal Job Portal & AI Career Dashboard"
-git branch -M main
-git remote add origin https://github.com/thenishantraj/job-portal-ui.git
-git push -u origin main
-```
 
-### 2. Deploy Live on Netlify
-1. Go to [app.netlify.com](https://app.netlify.com/) → **Add new site → Import an existing project**.
-2. Connect **GitHub** and select **`thenishantraj/job-portal-ui`**.
-3. Leave **Build command** blank and **Publish directory** as `.` (or blank) → click **Deploy site**.
-4. Once live, open your Netlify URL, click **API Settings**, and enter your `FORGE_API_SECRET` (saved securely in your browser `localStorage`).
