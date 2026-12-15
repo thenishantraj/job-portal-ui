@@ -179,7 +179,7 @@ function renderJobs() {
 
   if (!filtered.length) {
     grid.innerHTML = `
-      <div class="col-span-full rounded-2xl p-10 text-center glass-light dark:glass-dark text-sm text-slate-400">
+      <div class="col-span-full rounded-2xl p-10 text-center glass-card text-sm text-slate-400">
         No jobs match your current filters. Try widening the Time Filter or switching tabs.
       </div>`;
     return;
@@ -193,7 +193,7 @@ function renderJobs() {
 
     return `
       <article onclick="openJobModal('${escapeHtml(job.id)}')"
-        class="cursor-pointer rounded-2xl p-4 glass-light dark:glass-dark hover:border-indigo-500/50 hover:shadow-lg transition flex flex-col justify-between gap-3">
+        class="cursor-pointer rounded-2xl p-4 glass-card hover:border-indigo-500/50 hover:shadow-lg transition flex flex-col justify-between gap-3">
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${getSourceBadgeColor(job.source)} truncate max-w-[180px]">
