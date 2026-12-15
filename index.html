@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Sniper &amp; AI Career Dashboard — Nishant Raj</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-light {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+  <!-- Ambient Background -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-violet-500/20 blur-3xl"></div>
+    <div class="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-emerald-500/15 blur-3xl"></div>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+          <i data-lucide="radar" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500 bg-clip-text text-transparent">
+            Career Command Center
+          </h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Nishant Raj • Live Job Sniper &amp; ATS Resume Forge</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <button onclick="fetchJobs(true)" id="refreshBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Refresh Feed</span>
+        </button>
+
+        <button onclick="exportBackup()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 transition" title="Export Applied/Saved Backup">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i>
+          <span class="hidden md:inline">Export</span>
+        </button>
+
+        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 transition" title="Import Applied/Saved Backup">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-violet-500"></i>
+          <span class="hidden md:inline">Import</span>
+          <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
+
+        <button onclick="openSettings()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 transition">
+          <i data-lucide="settings" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span class="hidden sm:inline">API Settings</span>
+        </button>
+
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 transition" title="Toggle Theme">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-indigo-600"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Live Stats Bar -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div class="rounded-2xl p-4 glass-light dark:glass-dark shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Jobs in Feed</div>
+        <div id="statTotal" class="text-2xl font-extrabold mt-1">0</div>
+      </div>
+      <div class="rounded-2xl p-4 glass-light dark:glass-dark shadow-sm">
+        <div class="text-xs font-medium text-emerald-600 dark:text-emerald-400">New Today (24h)</div>
+        <div id="statToday" class="text-2xl font-extrabold mt-1 text-emerald-500">0</div>
+      </div>
+      <div class="rounded-2xl p-4 glass-light dark:glass-dark shadow-sm">
+        <div class="text-xs font-medium text-indigo-600 dark:text-indigo-400">Applied</div>
+        <div id="statApplied" class="text-2xl font-extrabold mt-1 text-indigo-500">0</div>
+      </div>
+      <div class="rounded-2xl p-4 glass-light dark:glass-dark shadow-sm">
+        <div class="text-xs font-medium text-amber-600 dark:text-amber-400">Saved / Bookmarked</div>
+        <div id="statSaved" class="text-2xl font-extrabold mt-1 text-amber-500">0</div>
+      </div>
+    </section>
+
+    <!-- Status Tabs + Search & Filters -->
+    <section class="rounded-2xl p-4 sm:p-5 glass-light dark:glass-dark shadow-lg space-y-4">
+      <!-- Status Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-white/10 pb-3">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setStatusTab('new')" data-tab="new" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition">All New</button>
+          <button onclick="setStatusTab('applied')" data-tab="applied" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">Applied</button>
+          <button onclick="setStatusTab('saved')" data-tab="saved" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">Saved / Bookmarked</button>
+          <button onclick="setStatusTab('hidden')" data-tab="hidden" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">Hidden</button>
+        </div>
+        <span id="feedMeta" class="text-xs text-slate-500 dark:text-slate-400">Loading feed...</span>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <div class="lg:col-span-5 relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          <input id="searchInput" type="text" oninput="renderJobs()" placeholder="Search company, role, location, or skill..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="lg:col-span-2">
+          <select id="timeFilter" onchange="renderJobs()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All Time</option>
+            <option value="1">Last 1 Hour</option>
+            <option value="6">Last 6 Hours</option>
+            <option value="24">Last 24 Hours</option>
+            <option value="48">Last 2 Days</option>
+            <option value="120">Last 5 Days</option>
+            <option value="240">Last 10 Days</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-3">
+          <select id="categoryFilter" onchange="renderJobs()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All Categories</option>
+            <option value="software">Software / SDE</option>
+            <option value="aiml">AI / ML</option>
+            <option value="data">Data / Analyst</option>
+            <option value="qa">Testing / QA</option>
+            <option value="support">Technical Support</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <select id="sourceFilter" onchange="renderJobs()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All Sources</option>
+            <option value="workday">Workday</option>
+            <option value="telegram">Telegram Channels</option>
+            <option value="indeed">Indeed</option>
+            <option value="ats">Direct ATS</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Jobs Grid -->
+    <section id="jobsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="col-span-full text-center py-16 text-sm text-slate-400">Loading live jobs feed...</div>
+    </section>
+  </main>
+
+  <!-- Full Job Detail Modal / Drawer -->
+  <div id="jobModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-white/10 flex items-start justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="modalSource" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"></span>
+            <span id="modalScore" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"></span>
+            <span id="modalTime" class="text-xs text-slate-500 dark:text-slate-400"></span>
+          </div>
+          <h2 id="modalTitle" class="text-lg font-bold leading-snug"></h2>
+          <p id="modalCompanyLoc" class="text-sm text-slate-600 dark:text-slate-300 mt-0.5"></p>
+        </div>
+        <button onclick="closeJobModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div id="modalAppliedBanner" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-600 dark:text-emerald-300 font-medium"></div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Job Description &amp; Eligibility</h3>
+          <div id="modalDesc" class="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words"></div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 space-y-3">
+        <div id="pdfStatusMsg" class="hidden text-xs font-medium text-indigo-600 dark:text-indigo-300 flex items-center gap-2"></div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a id="modalApplyBtn" href="#" target="_blank" rel="noopener noreferrer"
+            class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition">
+            <span>Apply on Official Website</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+
+          <button id="modalPdfBtn" onclick="downloadTailoredPdf()"
+            class="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-500/20 transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Download Tailored 1-Page PDF</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1 text-xs">
+          <div class="flex items-center gap-2">
+            <button id="modalMarkAppliedBtn" onclick="toggleJobState('applied')" class="px-3 py-1.5 rounded-lg font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition"></button>
+            <button id="modalSaveBtn" onclick="toggleJobState('saved')" class="px-3 py-1.5 rounded-lg font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 hover:bg-amber-500/25 transition"></button>
+          </div>
+          <button id="modalHideBtn" onclick="toggleJobState('hidden')" class="px-3 py-1.5 rounded-lg font-semibold text-rose-500 hover:bg-rose-500/10 transition"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-amber-500"></i>
+          Dashboard &amp; Render API Settings
+        </h3>
+        <button onclick="closeSettings()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Jobs Feed JSON URL</label>
+          <input id="feedUrlInput" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">ATS Resume Forge API URL</label>
+          <input id="forgeUrlInput" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">FORGE_API_SECRET</label>
+          <input id="forgeSecretInput" type="password" placeholder="Enter your Render FORGE_API_SECRET" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-white/10">Cancel</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
