@@ -85,8 +85,11 @@
     <!-- Live Stats Bar -->
     <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
       <div class="rounded-2xl p-4 glass-card shadow-sm">
-        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Jobs in Feed</div>
-        <div id="statTotal" class="text-2xl font-extrabold mt-1">0</div>
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Active Feed (10d)</div>
+        <div class="flex items-baseline gap-2 mt-1">
+          <div id="statTotal" class="text-2xl font-extrabold">0</div>
+          <span id="statLifetime" class="text-[11px] font-semibold text-slate-400"></span>
+        </div>
       </div>
       <div class="rounded-2xl p-4 glass-card shadow-sm">
         <div class="text-xs font-medium text-emerald-600 dark:text-emerald-400">New Today (24h)</div>
@@ -111,6 +114,7 @@
           <button onclick="setStatusTab('applied')" data-tab="applied" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">Applied</button>
           <button onclick="setStatusTab('saved')" data-tab="saved" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">Saved / Bookmarked</button>
           <button onclick="setStatusTab('hidden')" data-tab="hidden" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">Hidden</button>
+          <button onclick="setStatusTab('history')" data-tab="history" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 transition">History (Lifetime)</button>
         </div>
         <span id="feedMeta" class="text-xs text-slate-500 dark:text-slate-400">Loading feed...</span>
       </div>
@@ -119,12 +123,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
         <div class="lg:col-span-5 relative">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-          <input id="searchInput" type="text" oninput="renderJobs()" placeholder="Search company, role, location, or skill..."
+          <input id="searchInput" type="text" oninput="onFilterChange()" placeholder="Search company, role, location, or skill..."
             class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
         <div class="lg:col-span-2">
-          <select id="timeFilter" onchange="renderJobs()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <select id="timeFilter" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="all">All Time</option>
             <option value="1">Last 1 Hour</option>
             <option value="6">Last 6 Hours</option>
@@ -136,7 +140,7 @@
         </div>
 
         <div class="lg:col-span-3">
-          <select id="categoryFilter" onchange="renderJobs()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <select id="categoryFilter" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="all">All Categories</option>
             <option value="software">Software / SDE</option>
             <option value="aiml">AI / ML</option>
@@ -147,7 +151,7 @@
         </div>
 
         <div class="lg:col-span-2">
-          <select id="sourceFilter" onchange="renderJobs()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <select id="sourceFilter" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="all">All Sources</option>
             <option value="workday">Workday</option>
             <option value="telegram">Telegram Channels</option>
@@ -158,9 +162,44 @@
       </div>
     </section>
 
-    <!-- Jobs Grid -->
+    <!-- Jobs Grid (Active 10-Day Cards) -->
     <section id="jobsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <div class="col-span-full text-center py-16 text-sm text-slate-400">Loading live jobs feed...</div>
+    </section>
+
+    <!-- Compact Lifetime History Archive (Lazy-Loaded + Paginated 50/page) -->
+    <section id="historySection" class="hidden rounded-2xl glass-card shadow-lg overflow-hidden">
+      <div class="p-4 border-b border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h2 class="text-sm font-bold">Lifetime Job Archive (Older than 10 Days)</h2>
+          <span id="historyCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">0 jobs</span>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+          <input id="historyUnappliedOnly" type="checkbox" onchange="onFilterChange()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Only Unapplied</span>
+        </label>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200/70 dark:border-white/10 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-900/50">
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Company &amp; Role</th>
+              <th class="py-3 px-4">Location &amp; Portal</th>
+              <th class="py-3 px-4">Match</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-slate-200/60 dark:divide-white/10"></tbody>
+        </table>
+      </div>
+      <div class="p-3.5 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span id="historyPageInfo" class="text-slate-500 dark:text-slate-400">Page 1</span>
+        <div class="flex items-center gap-2">
+          <button id="historyPrevBtn" onclick="changeHistoryPage(-1)" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 disabled:opacity-40 transition">← Prev</button>
+          <button id="historyNextBtn" onclick="changeHistoryPage(1)" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 disabled:opacity-40 transition">Next →</button>
+        </div>
+      </div>
     </section>
   </main>
 
